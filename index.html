@@ -105,7 +105,6 @@
     .dot.nonveg { border-color: var(--nonveg); }
     .dot.nonveg::after { background: var(--nonveg); }
     .item-name { font-weight: 600; font-size: 0.96rem; color: var(--text); }
-    .item-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     .item-price { font-weight: 700; color: var(--maroon); font-size: 0.94rem; }
 
     .qty-btn {
@@ -118,7 +117,6 @@
       font-size: 0.84rem;
       cursor: pointer;
     }
-    .qty-btn:active { background: var(--maroon-light); }
     .qty-wrap {
       display: flex; align-items: center; gap: 8px;
       background: var(--maroon); color: #fff; border: 1px solid var(--gold);
@@ -142,7 +140,6 @@
     .cart-bar.show { display: flex; }
     .cart-cta { color: var(--gold); font-weight: 700; }
 
-    /* Modal */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(24, 5, 8, 0.65);
       display: none; align-items: flex-end; justify-content: center; z-index: 40;
@@ -182,7 +179,7 @@
 </header>
 
 <div class="controls">
-  <input id="searchInput" class="search-box" type="text" placeholder="Search dishes (e.g., Biryani, Paneer, Kebab)..." />
+  <input id="searchInput" class="search-box" type="text" placeholder="Search dishes (e.g., Biryani, Paneer, Naan)..." />
   <div class="filter-row" id="dietFilters">
     <button class="pill active" data-diet="all">All</button>
     <button class="pill" data-diet="veg">Veg Only</button>
@@ -191,7 +188,7 @@
 </div>
 
 <main class="menu-section" id="menuContainer">
-  <p style="text-align:center; padding: 30px; color: var(--muted);">Loading menu...</p>
+  <p style="text-align:center; padding: 30px; color: var(--muted);">Loading live POS menu...</p>
 </main>
 
 <div class="cart-bar" id="cartBar">
@@ -221,31 +218,21 @@
   document.getElementById("tableBadge").textContent = "Table: " + tableId;
   document.getElementById("modalTable").textContent = tableId;
 
-  const FALLBACK_MENU = [
-    { id: "m1", name: "Paneer Tikka Shahi", category: "Tandoor Starters", price: 240, type: "veg", desc: "Char-grilled cottage cheese marinated in royal spices" },
-    { id: "m2", name: "Murgh Malai Kebab", category: "Tandoor Starters", price: 290, type: "nonveg", desc: "Creamy tender chicken skewers from the clay oven" },
-    { id: "m3", name: "Virasat Special Dal Makhani", category: "Main Course", price: 210, type: "veg", desc: "Slow-simmered black lentils finished with butter & cream" },
-    { id: "m4", name: "Ranchi Royal Chicken Handi", category: "Main Course", price: 320, type: "nonveg", desc: "Rich homestyle chicken curry cooked in traditional handi" },
-    { id: "m5", name: "Dum Chicken Biryani", category: "Biryani & Rice", price: 260, type: "nonveg", desc: "Aromatic basmati rice sealed and cooked on dum" },
-    { id: "m6", name: "Butter Naan", category: "Breads", price: 45, type: "veg", desc: "Soft tandoori flatbread brushed with butter" }
-  ];
-
   let menuItems = [];
   let cart = {};
   let activeDiet = "all";
 
   async function loadMenu() {
     try {
-      const res = await fetch(`${FIREBASE_DB_URL}/menu.json`);
+      const res = await fetch(`${FIREBASE_DB_URL}/public_menu.json`);
       const data = await res.json();
-      if (data && typeof data === "object") {
-        menuItems = Object.entries(data)
-          .map(([id, item]) => ({ id, ...item }))
-          .filter(i => i && i.name && i.available !== false);
+      if (Array.isArray(data)) {
+        menuItems = data.filter(i => i && i.name && (i.stock === undefined || i.stock > 0));
+      } else if (data && typeof data === "object") {
+        menuItems = Object.values(data).filter(i => i && i.name && (i.stock === undefined || i.stock > 0));
       }
-      if (!menuItems.length) menuItems = FALLBACK_MENU;
     } catch (err) {
-      menuItems = FALLBACK_MENU;
+      menuItems = [];
     }
     renderMenu();
   }
@@ -253,7 +240,8 @@
   function renderMenu() {
     const query = document.getElementById("searchInput").value.toLowerCase().trim();
     const filtered = menuItems.filter(item => {
-      const matchDiet = activeDiet === "all" || (item.type || "veg").toLowerCase() === activeDiet;
+      const isVeg = item.veg !== false;
+      const matchDiet = activeDiet === "all" || (activeDiet === "veg" && isVeg) || (activeDiet === "nonveg" && !isVeg);
       const matchText = !query || item.name.toLowerCase().includes(query) || (item.category || "").toLowerCase().includes(query);
       return matchDiet && matchText;
     });
@@ -266,6 +254,10 @@
     });
 
     const container = document.getElementById("menuContainer");
+    if (!menuItems.length) {
+      container.innerHTML = `<p style="text-align:center; padding:30px; color:var(--muted);">Menu is syncing... Open Virasat POS Pro and tap the Sync (↻) button once.</p>`;
+      return;
+    }
     if (!filtered.length) {
       container.innerHTML = `<p style="text-align:center; padding:30px; color:var(--muted);">No matching dishes found.</p>`;
       return;
@@ -275,15 +267,14 @@
       <div class="cat-title">${cat}</div>
       ${items.map(item => {
         const qty = cart[item.id] || 0;
-        const isNonVeg = (item.type || "").toLowerCase() === "nonveg";
+        const isVeg = item.veg !== false;
         return `
           <div class="item-card">
             <div class="item-info">
               <div class="item-head">
-                <span class="dot ${isNonVeg ? "nonveg" : "veg"}"></span>
+                <span class="dot ${isVeg ? "veg" : "nonveg"}"></span>
                 <span class="item-name">${item.name}</span>
               </div>
-              ${item.desc ? `<div class="item-desc">${item.desc}</div>` : ""}
               <div class="item-price">₹${item.price}</div>
             </div>
             <div>
@@ -361,13 +352,13 @@
         body: JSON.stringify(orderPayload)
       });
       if (!res.ok) throw new Error("Firebase write failed");
-      alert(`Order received for ${tableId}! Our kitchen has started preparing it.`);
+      alert(`Order sent to VIRASAT POS for ${tableId}!`);
       cart = {};
       updateCartBar();
       renderMenu();
       document.getElementById("cartModal").classList.remove("open");
     } catch (e) {
-      alert("Could not send order. Please check your Firebase URL & Rules.");
+      alert("Could not send order. Please check your internet connection.");
     } finally {
       btn.disabled = false;
       btn.textContent = "Send Order to Kitchen";
