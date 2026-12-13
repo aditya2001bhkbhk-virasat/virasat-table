@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIRASAT — Heritage on Plate | Digital Menu</title>
+  <style>
+    :root {
+      --maroon: #4a0e17;
+      --maroon-deep: #32080f;
+      --maroon-light: #691724;
+      --gold: #d4af37;
+      --gold-soft: #f3e5ab;
+      --ivory: #faf6f0;
+      --card: #ffffff;
+      --text: #241719;
+      --muted: #6e5c5f;
+      --border: #e6dcd5;
+      --veg: #15803d;
+      --nonveg: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--ivory); color: var(--text); padding-bottom: 96px; }
+
+    header {
+      background: linear-gradient(135deg, var(--maroon-deep), var(--maroon));
+      color: var(--ivory);
+      padding: 18px 16px 14px;
+      border-bottom: 3px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 14px rgba(50, 8, 15, 0.25);
+    }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; }
+    .brand h1 { font-size: 1.4rem; letter-spacing: 2.5px; color: var(--gold); font-family: Georgia, serif; }
+    .brand p { font-size: 0.7rem; letter-spacing: 1.2px; color: var(--gold-soft); opacity: 0.9; text-transform: uppercase; margin-top: 2px; }
+    .table-badge {
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .controls { padding: 12px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .search-box:focus { outline: none; border-color: var(--maroon); }
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--maroon); color: var(--gold); border-color: var(--maroon); }
+
+    .menu-section { padding: 8px 16px; }
+    .cat-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--maroon);
+      font-family: Georgia, serif;
+      margin: 16px 0 9px;
+      padding-bottom: 5px;
+      border-bottom: 1.5px solid var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .item-card {
+      background: var(--card);
+      border: 1px solid #efe7e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(74, 14, 23, 0.06);
+    }
+    .item-info { flex: 1; padding-right: 10px; }
+    .item-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 2px; border: 1.5px solid;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+    .dot.veg { border-color: var(--veg); }
+    .dot.veg::after { background: var(--veg); }
+    .dot.nonveg { border-color: var(--nonveg); }
+    .dot.nonveg::after { background: var(--nonveg); }
+    .item-name { font-weight: 600; font-size: 0.96rem; color: var(--text); }
+    .item-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .item-price { font-weight: 700; color: var(--maroon); font-size: 0.94rem; }
+
+    .qty-btn {
+      background: var(--maroon);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .qty-btn:active { background: var(--maroon-light); }
+    .qty-wrap {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--maroon); color: #fff; border: 1px solid var(--gold);
+      border-radius: 8px; padding: 4px 8px;
+    }
+    .qty-wrap button {
+      background: none; border: none; color: var(--gold);
+      font-size: 1.1rem; font-weight: 700; width: 22px; cursor: pointer;
+    }
+
+    .cart-bar {
+      position: fixed; bottom: 14px; left: 16px; right: 16px;
+      background: linear-gradient(135deg, var(--maroon-deep), var(--maroon));
+      color: #fff;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px; padding: 14px 16px;
+      display: none; justify-content: space-between; align-items: center;
+      box-shadow: 0 8px 24px rgba(50, 8, 15, 0.35);
+      z-index: 30; cursor: pointer;
+    }
+    .cart-bar.show { display: flex; }
+    .cart-cta { color: var(--gold); font-weight: 700; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(24, 5, 8, 0.65);
+      display: none; align-items: flex-end; justify-content: center; z-index: 40;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--ivory); width: 100%; max-width: 520px;
+      border-top: 3px solid var(--gold);
+      border-radius: 18px 18px 0 0; padding: 20px 16px 26px;
+      max-height: 85vh; overflow-y: auto;
+    }
+    .modal h2 { color: var(--maroon); font-family: Georgia, serif; margin-bottom: 12px; font-size: 1.15rem; }
+    .cart-line {
+      display: flex; justify-content: space-between; padding: 8px 0;
+      border-bottom: 1px solid var(--border); font-size: 0.92rem;
+    }
+    .field { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-top: 10px; font-size: 0.92rem; background: #fff; }
+    .submit-btn {
+      width: 100%; margin-top: 14px; padding: 13px;
+      background: var(--maroon); color: var(--gold);
+      border: 1px solid var(--gold); border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .close-link { display: block; text-align: center; margin-top: 10px; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-row">
+    <div class="brand">
+      <h1>VIRASAT</h1>
+      <p>Heritage on Plate • Ranchi</p>
+    </div>
+    <div class="table-badge" id="tableBadge">Table: Walk-in</div>
+  </div>
+</header>
+
+<div class="controls">
+  <input id="searchInput" class="search-box" type="text" placeholder="Search dishes (e.g., Biryani, Paneer, Kebab)..." />
+  <div class="filter-row" id="dietFilters">
+    <button class="pill active" data-diet="all">All</button>
+    <button class="pill" data-diet="veg">Veg Only</button>
+    <button class="pill" data-diet="nonveg">Non-Veg</button>
+  </div>
+</div>
+
+<main class="menu-section" id="menuContainer">
+  <p style="text-align:center; padding: 30px; color: var(--muted);">Loading menu...</p>
+</main>
+
+<div class="cart-bar" id="cartBar">
+  <div>
+    <div id="cartCount" style="font-size:0.82rem; color: var(--gold-soft);">0 items</div>
+    <div id="cartTotal" style="font-weight:700; font-size:1.05rem;">₹0</div>
+  </div>
+  <div class="cart-cta">View & Place Order →</div>
+</div>
+
+<div class="modal-bg" id="cartModal">
+  <div class="modal">
+    <h2>Confirm Your Order (<span id="modalTable"></span>)</h2>
+    <div id="cartLines"></div>
+    <input id="custName" class="field" type="text" placeholder="Your Name (optional)" />
+    <input id="orderNotes" class="field" type="text" placeholder="Cooking notes (e.g., less spicy, no onion)" />
+    <button class="submit-btn" id="placeOrderBtn">Send Order to Kitchen</button>
+    <span class="close-link" id="closeModal">Continue Browsing</span>
+  </div>
+</div>
+
+<script>
+  const FIREBASE_DB_URL = "https://virasat-pos-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+  const params = new URLSearchParams(window.location.search);
+  const tableId = params.get("table") || "Walk-in";
+  document.getElementById("tableBadge").textContent = "Table: " + tableId;
+  document.getElementById("modalTable").textContent = tableId;
+
+  const FALLBACK_MENU = [
+    { id: "m1", name: "Paneer Tikka Shahi", category: "Tandoor Starters", price: 240, type: "veg", desc: "Char-grilled cottage cheese marinated in royal spices" },
+    { id: "m2", name: "Murgh Malai Kebab", category: "Tandoor Starters", price: 290, type: "nonveg", desc: "Creamy tender chicken skewers from the clay oven" },
+    { id: "m3", name: "Virasat Special Dal Makhani", category: "Main Course", price: 210, type: "veg", desc: "Slow-simmered black lentils finished with butter & cream" },
+    { id: "m4", name: "Ranchi Royal Chicken Handi", category: "Main Course", price: 320, type: "nonveg", desc: "Rich homestyle chicken curry cooked in traditional handi" },
+    { id: "m5", name: "Dum Chicken Biryani", category: "Biryani & Rice", price: 260, type: "nonveg", desc: "Aromatic basmati rice sealed and cooked on dum" },
+    { id: "m6", name: "Butter Naan", category: "Breads", price: 45, type: "veg", desc: "Soft tandoori flatbread brushed with butter" }
+  ];
+
+  let menuItems = [];
+  let cart = {};
+  let activeDiet = "all";
+
+  async function loadMenu() {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/menu.json`);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        menuItems = Object.entries(data)
+          .map(([id, item]) => ({ id, ...item }))
+          .filter(i => i && i.name && i.available !== false);
+      }
+      if (!menuItems.length) menuItems = FALLBACK_MENU;
+    } catch (err) {
+      menuItems = FALLBACK_MENU;
+    }
+    renderMenu();
+  }
+
+  function renderMenu() {
+    const query = document.getElementById("searchInput").value.toLowerCase().trim();
+    const filtered = menuItems.filter(item => {
+      const matchDiet = activeDiet === "all" || (item.type || "veg").toLowerCase() === activeDiet;
+      const matchText = !query || item.name.toLowerCase().includes(query) || (item.category || "").toLowerCase().includes(query);
+      return matchDiet && matchText;
+    });
+
+    const grouped = {};
+    filtered.forEach(item => {
+      const cat = item.category || "Menu";
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(item);
+    });
+
+    const container = document.getElementById("menuContainer");
+    if (!filtered.length) {
+      container.innerHTML = `<p style="text-align:center; padding:30px; color:var(--muted);">No matching dishes found.</p>`;
+      return;
+    }
+
+    container.innerHTML = Object.entries(grouped).map(([cat, items]) => `
+      <div class="cat-title">${cat}</div>
+      ${items.map(item => {
+        const qty = cart[item.id] || 0;
+        const isNonVeg = (item.type || "").toLowerCase() === "nonveg";
+        return `
+          <div class="item-card">
+            <div class="item-info">
+              <div class="item-head">
+                <span class="dot ${isNonVeg ? "nonveg" : "veg"}"></span>
+                <span class="item-name">${item.name}</span>
+              </div>
+              ${item.desc ? `<div class="item-desc">${item.desc}</div>` : ""}
+              <div class="item-price">₹${item.price}</div>
+            </div>
+            <div>
+              ${qty === 0
+                ? `<button class="qty-btn" onclick="updateQty('${item.id}', 1)">ADD</button>`
+                : `<div class="qty-wrap">
+                     <button onclick="updateQty('${item.id}', -1)">−</button>
+                     <span>${qty}</span>
+                     <button onclick="updateQty('${item.id}', 1)">+</button>
+                   </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("")}
+    `).join("");
+  }
+
+  window.updateQty = function(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    renderMenu();
+    updateCartBar();
+  };
+
+  function updateCartBar() {
+    let count = 0, total = 0;
+    Object.entries(cart).forEach(([id, qty]) => {
+      const item = menuItems.find(m => m.id === id);
+      if (item) { count += qty; total += item.price * qty; }
+    });
+    document.getElementById("cartCount").textContent = `${count} item${count === 1 ? "" : "s"}`;
+    document.getElementById("cartTotal").textContent = `₹${total}`;
+    document.getElementById("cartBar").classList.toggle("show", count > 0);
+  }
+
+  document.getElementById("cartBar").addEventListener("click", () => {
+    const lines = Object.entries(cart).map(([id, qty]) => {
+      const item = menuItems.find(m => m.id === id);
+      return `<div class="cart-line"><span>${item.name} × ${qty}</span><strong>₹${item.price * qty}</strong></div>`;
+    }).join("");
+    document.getElementById("cartLines").innerHTML = lines;
+    document.getElementById("cartModal").classList.add("open");
+  });
+
+  document.getElementById("closeModal").addEventListener("click", () => {
+    document.getElementById("cartModal").classList.remove("open");
+  });
+
+  document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("placeOrderBtn");
+    btn.disabled = true;
+    btn.textContent = "Sending order...";
+
+    const items = Object.entries(cart).map(([id, qty]) => {
+      const item = menuItems.find(m => m.id === id);
+      return { id, name: item.name, price: item.price, qty };
+    });
+    const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+
+    const orderPayload = {
+      table: tableId,
+      customerName: document.getElementById("custName").value.trim() || "Guest",
+      notes: document.getElementById("orderNotes").value.trim(),
+      items,
+      total,
+      status: "pending",
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/incoming_orders.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderPayload)
+      });
+      if (!res.ok) throw new Error("Firebase write failed");
+      alert(`Order received for ${tableId}! Our kitchen has started preparing it.`);
+      cart = {};
+      updateCartBar();
+      renderMenu();
+      document.getElementById("cartModal").classList.remove("open");
+    } catch (e) {
+      alert("Could not send order. Please check your Firebase URL & Rules.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send Order to Kitchen";
+    }
+  });
+
+  document.getElementById("searchInput").addEventListener("input", renderMenu);
+  document.querySelectorAll("#dietFilters .pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#dietFilters .pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeDiet = btn.dataset.diet;
+      renderMenu();
+    });
+  });
+
+  loadMenu();
+</script>
+</body>
+</html>
